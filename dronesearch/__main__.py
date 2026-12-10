@@ -44,7 +44,23 @@ def main(argv=None):
 
     for w in out["warnings"]:
         print(f"[알림] {w}", file=sys.stderr)
-    print(f"\n'{out['query']}' 검색 결과 {len(out['results'])}건\n")
+    line = "=" * 60
+    s = out["summary"]
+    print(f"\n{line}\n① 검색 내용 요약 — '{out['query']}'\n{line}")
+    if s["topic"]:
+        print(f"■ {s['topic']}")
+    print(f"  {s['text']}")
+    for pt in s["points"]:
+        print(f"   - {pt}")
+    if s["refs"]:
+        print(f"  근거: {', '.join(s['refs'])}")
+    if s["check"]:
+        print(f"  확인 필요: {s['check']}")
+    print(f"  {s['count_text']}" + (f" · 가장 관련 높은 자료: {s['top']}" if s["top"] else ""))
+    if s["related"]:
+        print(f"  관련 검색어: {', '.join(s['related'])}")
+
+    print(f"\n{line}\n② 검색 대상 ({len(out['results'])}건)\n{line}\n")
     for i, r in enumerate(out["results"], 1):
         print(f"{i:2}. [{r.category}] {r.title}")
         print(f"    출처: {r.source}")
@@ -53,6 +69,22 @@ def main(argv=None):
         print(f"    요약: {r.summary}\n")
     if not out["results"]:
         print("내장 목록에서 찾지 못했습니다. 아래 공식 검색 링크를 이용해 보세요.\n")
+    print(f"{line}\n③ 검색 대상 관련\n{line}")
+    if not out["related"]:
+        print("\n  더 이어지는 관련 주제가 없습니다. 위 요약의 관련 검색어로 검색해 보세요.")
+    if out["related"]:
+        for t in out["related"]:
+            print(f"\n■ {t['topic']}")
+            print(f"  {t['explanation']}")
+            for pt in t.get("points", []):
+                print(f"   - {pt}")
+            if t.get("refs"):
+                print(f"  근거: {', '.join(t['refs'])}")
+            if t.get("check"):
+                print(f"  확인 필요: {t['check']}")
+            if t.get("related"):
+                print(f"  관련 검색어: {', '.join(t['related'])}")
+        print()
     print("더 찾아보기:")
     for r in out["links"]:
         print(f"  - {r.title}: {r.url}")

@@ -85,6 +85,42 @@ def search(query: str, category: str | None = None):
     return results
 
 
+TOPICS_FILE = Path(__file__).parent / "data" / "topics.json"
+
+
+def related_topics(query: str, limit: int = 2):
+    """검색어와 관련된 정보 카드(data/topics.json). 단어 중 하나만 맞아도 후보가 되고,
+    더 많은 단어가 맞을수록 앞에 온다."""
+    groups = expand_terms(query)
+    if not groups:
+        return []
+    with open(TOPICS_FILE, encoding="utf-8") as f:
+        topics = json.load(f)
+    scored = []
+    for t in topics:
+        title = normalize(t["topic"])
+        kws = [normalize(k) for k in t.get("keywords", [])]
+        total, matched = 0.0, 0
+        for group in groups:
+            best = 0.0
+            for term in group:
+                s = 0.0
+                if term in title:
+                    s += 3
+                if term in kws:
+                    s += 2.5
+                elif any(term in k or k in term for k in kws if len(k) >= 2):
+                    s += 1
+                best = max(best, s)
+            if best:
+                matched += 1
+                total += best
+        if matched:
+            scored.append((matched, total, t))
+    scored.sort(key=lambda x: (x[0], x[1]), reverse=True)
+    return [t for _, _, t in scored[:limit]]
+
+
 def more_links(query: str):
     """어떤 키워드든 더 찾아볼 수 있는 공식 검색 링크."""
     q = quote(query)

@@ -29,6 +29,30 @@ class CatalogTest(unittest.TestCase):
         self.assertEqual(catalog.search("비행승인 존재하지않는말"), [])
 
 
+class RelatedTopicsTest(unittest.TestCase):
+    def test_related_for_flight_approval(self):
+        topics = catalog.related_topics("비행승인")
+        self.assertEqual(topics[0]["topic"], "비행승인")
+
+    def test_related_in_search_all(self):
+        with mock.patch.dict(os.environ, {"LAW_OC": ""}):
+            out = search_all("야간비행")
+        names = [out["summary"]["topic"]] + [t["topic"] for t in out["related"]]
+        self.assertTrue(any("준수사항" in n or "특별비행" in n for n in names))
+        self.assertNotIn(out["summary"]["topic"], [t["topic"] for t in out["related"]])
+
+    def test_summary_counts_and_fallback(self):
+        with mock.patch.dict(os.environ, {"LAW_OC": ""}):
+            out = search_all("비행승인")
+            empty = search_all("존재하지않는말")
+        self.assertEqual(out["summary"]["topic"], "비행승인")
+        self.assertIn(f"검색 대상 {len(out['results'])}건", out["summary"]["count_text"])
+        self.assertTrue(empty["summary"]["text"])
+
+    def test_no_related_for_unknown(self):
+        self.assertEqual(catalog.related_topics("존재하지않는말"), [])
+
+
 class LawApiTest(unittest.TestCase):
     def test_article_search(self):
         res = lawapi.search_articles("비행승인", {"항공안전법": FAKE_LAW})
